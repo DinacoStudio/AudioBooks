@@ -55,7 +55,6 @@ import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.util.DownloadUtil;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -157,8 +156,6 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 serviceBound = false;
             }
         };
-        FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
-        crashlytics.setCustomKey("urlBooks", bookPOJO.getUrl());
     }
 
     public ArrayList<OtherArtistPOJO> getOtherArtistPOJOS() {

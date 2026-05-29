@@ -406,4 +406,8 @@
     <string name="download_control_button">Возобновить/Пауза</string>
     <string name="more_options">Дополнительно</string>
     <string name="bookoof">Bookoof</string>
+    <string name="otrub">Отрубин</string>
+    <string name="otrub_value" translatable="false">otrub</string>
+    <string name="poleknig">Полекниг</string>
+    <string name="poleknig_value" translatable="false">poleknig</string>
 </resources>

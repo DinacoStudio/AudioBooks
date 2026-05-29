@@ -1,7 +1,4 @@
 apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.firebase-perf'
-apply plugin: 'com.google.firebase.crashlytics'
 
 android {
     namespace "com.fanok.audiobooks"
@@ -23,7 +20,6 @@ android {
             keyAlias = 'AudioBooks'
             storePassword 'fks-T=?UT$UT-A4s'
             keyPassword 'fks-T=?UT$UT-A4s'
-
         }
     }
     compileSdkVersion 36
@@ -60,11 +56,8 @@ android {
     }
 }
 
-
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-
-
 
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
@@ -98,12 +91,6 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer-hls:1.9.0'
     implementation 'androidx.media3:media3-ui:1.9.0'
     implementation 'androidx.media3:media3-session:1.9.0'
-    implementation platform('com.google.firebase:firebase-bom:34.7.0')
-    implementation 'com.google.firebase:firebase-analytics'
-    implementation 'com.google.firebase:firebase-perf'
-    implementation 'com.google.firebase:firebase-crashlytics'
-    implementation 'com.google.firebase:firebase-inappmessaging-display'
-
 
     implementation 'tech.schoolhelper:moxy-x-androidx:1.7.0'
     implementation 'tech.schoolhelper:moxy-x:1.7.0'
@@ -143,7 +130,6 @@ dependencies {
     implementation 'com.diogobernardino:williamchart:2.2'
     implementation 'com.h6ah4i.android.widget.verticalseekbar:verticalseekbar:1.0.0'
     implementation 'it.xabaras.android:recyclerview-swipedecorator:1.4'
-
 
     def room_version = "2.8.4"
     implementation "androidx.room:room-runtime:$room_version"

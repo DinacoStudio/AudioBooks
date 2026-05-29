@@ -74,6 +74,14 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.MyHolder> 
                 case Consts.SOURCE_BOOKOOF:
                     mText.setText(R.string.bookoof);
                     break;
+
+                case Consts.SOURCE_OTRUB:
+                    mText.setText(R.string.otrub);
+                    break;
+
+                case Consts.SOURCE_POLEKNIG:
+                    mText.setText(R.string.poleknig);
+                    break;
             }
 
         }
@@ -121,6 +129,14 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.MyHolder> 
 
         if (preferences.getBoolean("search_bookoof", true)) {
             mData.add(Consts.SOURCE_BOOKOOF);
+        }
+
+        if (preferences.getBoolean("search_otrub", true)) {
+            mData.add(Consts.SOURCE_OTRUB);
+        }
+
+        if (preferences.getBoolean("search_poleknig", true)) {
+            mData.add(Consts.SOURCE_POLEKNIG);
         }
 
     }

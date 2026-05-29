@@ -111,6 +111,10 @@ public class Consts {
 
     public static final int SOURCE_BOOKOOF= 6;
 
+    public static final int SOURCE_OTRUB = 7;
+
+    public static final int SOURCE_POLEKNIG = 8;
+
     public static boolean izibuk_reiting = false;
 
     private static int SOURCE;
@@ -155,6 +159,10 @@ public class Consts {
             Consts.SOURCE = Consts.SOURCE_KNIGOBLUD;
         }else if (value.equals(context.getString(R.string.bookoof_value))){
             Consts.SOURCE = Consts.SOURCE_BOOKOOF;
+        }else if (value.equals(context.getString(R.string.otrub_value))){
+            Consts.SOURCE = Consts.SOURCE_OTRUB;
+        }else if (value.equals(context.getString(R.string.poleknig_value))){
+            Consts.SOURCE = Consts.SOURCE_POLEKNIG;
         }
     }
 
@@ -264,6 +272,8 @@ public class Consts {
         if (url.contains(Url.SERVER_IZIBUK)) return context.getString(R.string.izibuc);
         if (url.contains(Url.SERVER_BAZA_KNIG)) return context.getString(R.string.baza_knig);
         if (url.contains(Url.SERVER_KNIGOBLUD)) return context.getString(R.string.knigoblud);
+        if (url.contains(Url.SERVER_OTRUB)) return context.getString(R.string.otrub);
+        if (url.contains(Url.SERVER_POLEKNIG)) return context.getString(R.string.poleknig);
         return "Unknown";
 
     }

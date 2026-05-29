@@ -191,6 +191,12 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             } else if (book.getUrl().contains(Url.SERVER_BOOKOOF)) {
                 mSource.setText(R.string.bookoof);
                 mSource.setVisibility(View.VISIBLE);
+            } else if (book.getUrl().contains(Url.SERVER_OTRUB)) {
+                mSource.setText(R.string.otrub);
+                mSource.setVisibility(View.VISIBLE);
+            } else if (book.getUrl().contains(Url.SERVER_POLEKNIG)) {
+                mSource.setText(R.string.poleknig);
+                mSource.setVisibility(View.VISIBLE);
             }else {
                 mSource.setVisibility(View.GONE);
             }

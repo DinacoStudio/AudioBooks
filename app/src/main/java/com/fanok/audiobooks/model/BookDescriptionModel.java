@@ -95,6 +95,10 @@ public class BookDescriptionModel implements DescriptionModel {
                     articlesModels = loadDescriptionKnigoblud();
                 }else if (mUrl.contains(Url.SERVER_BOOKOOF)){
                     articlesModels = loadDescriptionBookoof();
+                } else if (mUrl.contains(Url.SERVER_OTRUB)) {
+                    articlesModels = loadDescriptionOtrub();
+                } else if (mUrl.contains(Url.SERVER_POLEKNIG)) {
+                    articlesModels = loadDescriptionPoleknig();
                 }else {
                     articlesModels = new DescriptionPOJO();
                 }
@@ -578,6 +582,66 @@ public class BookDescriptionModel implements DescriptionModel {
         return descriptionPOJO;
     }
 
+    @UnstableApi
+    private DescriptionPOJO loadDescriptionOtrub() throws IOException {
+        DescriptionPOJO descriptionPOJO = new DescriptionPOJO();
+        setDocument();
+        if (mDocument != null) {
+            Elements titleElement = mDocument.select("h1 span[itemprop=name]");
+            if (titleElement != null && titleElement.size() > 0) {
+                descriptionPOJO.setTitle(titleElement.first().text().trim());
+            }
+
+            Elements img = mDocument.select("._5e0b77 img");
+            if (img != null && img.size() > 0) {
+                descriptionPOJO.setPoster(img.first().attr("src"));
+            }
+
+            Elements infoBlocks = mDocument.select("._72ce76 ._5bef20");
+            if (infoBlocks != null) {
+                for (Element block : infoBlocks) {
+                    String text = block.text();
+                    Element a = block.select("a").first();
+                    if (text.contains("Жанр") && a != null) {
+                        descriptionPOJO.setGenre(a.text());
+                        String href = a.attr("href");
+                        if (href != null && !href.isEmpty()) {
+                            descriptionPOJO.setGenreUrl(Url.SERVER_OTRUB + href);
+                        }
+                    } else if (text.contains("Автор") && a != null) {
+                        descriptionPOJO.setAutor(a.text());
+                        String href = a.attr("href");
+                        if (href != null && !href.isEmpty()) {
+                            descriptionPOJO.setAutorUrl(Url.SERVER_OTRUB + href);
+                        }
+                    } else if (text.contains("Читает") && a != null) {
+                        descriptionPOJO.setArtist(a.text());
+                        String href = a.attr("href");
+                        if (href != null && !href.isEmpty()) {
+                            descriptionPOJO.setArtistUrl(Url.SERVER_OTRUB + href);
+                        }
+                    } else if (text.contains("Цикл") && a != null) {
+                        descriptionPOJO.setSeries(a.text());
+                        String href = a.attr("href");
+                        if (href != null && !href.isEmpty()) {
+                            descriptionPOJO.setSeriesUrl(Url.SERVER_OTRUB + href);
+                        }
+                    } else if (text.contains("Длительность")) {
+                        String time = text.replace("Длительность:", "").trim();
+                        if (!time.isEmpty()) {
+                            descriptionPOJO.setTime(time);
+                        }
+                    }
+                }
+            }
+
+            Elements desc = mDocument.select("._034fb7[itemprop=description]");
+            if (desc != null && desc.size() > 0) {
+                descriptionPOJO.setDescription(desc.first().text());
+            }
+        }
+        return descriptionPOJO;
+    }
 
     @UnstableApi
     private DescriptionPOJO loadDescriptionBookoof() throws IOException {
@@ -1133,6 +1197,69 @@ public class BookDescriptionModel implements DescriptionModel {
             descriptionPOJO.setOtherReader(false);
         }
 
+        return descriptionPOJO;
+    }
+
+    private DescriptionPOJO loadDescriptionPoleknig() throws IOException {
+        DescriptionPOJO descriptionPOJO = new DescriptionPOJO();
+        setDocument();
+        if (mDocument != null) {
+            Elements titleElement = mDocument.select("h1[itemprop=name]");
+            if (titleElement != null && titleElement.size() > 0) {
+                descriptionPOJO.setTitle(titleElement.first().text().trim());
+            }
+
+            Elements img = mDocument.select("img[src^=\"https://poleknig.com/covers/\"]");
+            if (img != null && img.size() > 0) {
+                descriptionPOJO.setPoster(img.first().attr("src"));
+            }
+
+            Elements authorEl = mDocument.select("h2.book-author > a");
+            if (authorEl != null && authorEl.size() > 0) {
+                descriptionPOJO.setAutor(authorEl.first().text());
+                String href = authorEl.first().attr("href");
+                if (href != null && !href.isEmpty()) {
+                    descriptionPOJO.setAutorUrl(Url.SERVER_POLEKNIG + href);
+                }
+            }
+
+            Elements genreBlocks = mDocument.select("div.book-genres > div > a");
+            if (genreBlocks != null && genreBlocks.size() > 0) {
+                descriptionPOJO.setGenre(genreBlocks.first().text());
+                String href = genreBlocks.first().attr("href");
+                if (href != null && !href.isEmpty()) {
+                    descriptionPOJO.setGenreUrl(Url.SERVER_POLEKNIG + href);
+                }
+            }
+
+            Elements readerEl = mDocument.select("div.book-reader > div > a");
+            if (readerEl != null && readerEl.size() > 0) {
+                descriptionPOJO.setArtist(readerEl.first().text());
+                String href = readerEl.first().attr("href");
+                if (href != null && !href.isEmpty()) {
+                    descriptionPOJO.setArtistUrl(Url.SERVER_POLEKNIG + href);
+                }
+            }
+
+            Elements seriesEl = mDocument.select("div.book-series > div > a");
+            if (seriesEl != null && seriesEl.size() > 0) {
+                descriptionPOJO.setSeries(seriesEl.first().text());
+                String href = seriesEl.first().attr("href");
+                if (href != null && !href.isEmpty()) {
+                    descriptionPOJO.setSeriesUrl(Url.SERVER_POLEKNIG + href);
+                }
+            }
+
+            Elements durationEl = mDocument.select("div.book-duration > div");
+            if (durationEl != null && durationEl.size() > 0) {
+                descriptionPOJO.setTime(durationEl.first().text());
+            }
+
+            Elements desc = mDocument.select("div#description[itemprop=description]");
+            if (desc != null && desc.size() > 0) {
+                descriptionPOJO.setDescription(desc.first().text());
+            }
+        }
         return descriptionPOJO;
     }
 

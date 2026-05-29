@@ -78,6 +78,12 @@
                 <item
                     android:id="@+id/source_bookoof"
                     android:title="@string/bookoof" />
+                <item
+                    android:id="@+id/source_otrub"
+                    android:title="@string/otrub" />
+                <item
+                    android:id="@+id/source_poleknig"
+                    android:title="@string/poleknig" />
             </group>
         </menu>
     </item>

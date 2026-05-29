@@ -78,6 +78,14 @@ public class BooksModel implements com.fanok.audiobooks.interface_pacatge.books.
                         articlesModels = loadBooksListBookoof(
                                 url.replace("/page/" + page + "/", "/page/" + temp + "/"),
                                 temp, nameModel, context);
+                    } else if (url.contains(Url.SERVER_OTRUB)) {
+                        String searchUrl = url.replace("?p=" + page, "?p=" + temp)
+                                .replace("&p=" + page, "&p=" + temp);
+                        articlesModels = loadBooksListOtrub(searchUrl, temp);
+                    } else if (url.contains(Url.SERVER_POLEKNIG)) {
+                        String searchUrl = url.replace("?p=" + page, "?p=" + temp)
+                                .replace("&p=" + page, "&p=" + temp);
+                        articlesModels = loadBooksListPoleknig(searchUrl, temp);
                     }else {
                         articlesModels = new ArrayList<>();
                     }
@@ -130,6 +138,14 @@ public class BooksModel implements com.fanok.audiobooks.interface_pacatge.books.
                     }else if (url.contains(Url.SERVER_BOOKOOF)) {
                         articlesModels = loadBooksListBookoofSearch(url.replace("&page" + page, "&page" + temp),
                                 temp);
+                    } else if (url.contains(Url.SERVER_OTRUB)) {
+                        String searchUrl = url.replace("?p=" + page, "?p=" + temp)
+                                .replace("&p=" + page, "&p=" + temp);
+                        articlesModels = loadBooksListOtrub(searchUrl, temp);
+                    } else if (url.contains(Url.SERVER_POLEKNIG)) {
+                        String searchUrl = url.replace("?p=" + page, "?p=" + temp)
+                                .replace("&p=" + page, "&p=" + temp);
+                        articlesModels = loadBooksListPoleknig(searchUrl, temp);
                     }
                     observableEmitter.onNext(articlesModels);
                 }
@@ -1444,6 +1460,132 @@ public class BooksModel implements com.fanok.audiobooks.interface_pacatge.books.
         return result;
     }
 
+    @UnstableApi
+    private ArrayList<BookPOJO> loadBooksListOtrub(String url, int page) throws IOException {
+        ArrayList<BookPOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        Element pnContainer = doc.getElementById("books_updates_list__pn");
+        if (pnContainer == null) {
+            pnContainer = doc.getElementById("books_list__pn");
+        }
+        if (pnContainer != null) {
+            Element pnChild = pnContainer.child(0);
+            if (pnChild != null) {
+                Elements aPages = pnChild.select("a[data-page]");
+                if (aPages.size() > 1) {
+                    Element lastPage = aPages.last();
+                    if (lastPage != null) {
+                        try {
+                            int last = Integer.parseInt(lastPage.attr("data-page"));
+                            if (page > last) {
+                                throw new NullPointerException();
+                            }
+                        } catch (NumberFormatException e) {
+                            throw new NullPointerException();
+                        }
+                    }
+                }
+            }
+        } else if (page > 1) {
+            throw new NullPointerException();
+        }
+
+        Element listParent = doc.getElementById("books_updates_list");
+        if (listParent == null) {
+            listParent = doc.getElementById("books_list");
+        }
+        if (listParent != null) {
+            Elements books = listParent.select("._cb0a41 > ._dad4fa");
+            if (books.isEmpty()) return result;
+            for (Element book : books) {
+                BookPOJO bookPOJO = new BookPOJO();
+
+                Elements img = book.select("._bce453 img._76d12c");
+                if (img != null && img.size() > 0) {
+                    bookPOJO.setPhoto(img.first().attr("src"));
+                }
+
+                Elements genreLinks = book.select("._eeab32 b a");
+                if (genreLinks != null && genreLinks.size() > 0) {
+                    String href = genreLinks.first().attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        bookPOJO.setUrlGenre(Url.SERVER_OTRUB + href + "?p=");
+                    }
+                    String name = genreLinks.first().text();
+                    if (name != null && !name.isEmpty()) {
+                        bookPOJO.setGenre(name);
+                    }
+                }
+
+                Elements titleLinks = book.select("._3dc935 a");
+                if (titleLinks != null && titleLinks.size() > 0) {
+                    String href = titleLinks.first().attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        bookPOJO.setUrl(Url.SERVER_OTRUB + href);
+                    }
+                    String name = titleLinks.first().text();
+                    if (name != null && !name.isEmpty()) {
+                        bookPOJO.setName(name);
+                    }
+                }
+
+                Elements infoBlocks = book.select("._5d10b1 ._eeab32");
+                if (infoBlocks != null) {
+                    for (Element block : infoBlocks) {
+                        Element label = block.select("._a6370b").first();
+                        if (label != null) {
+                            String labelText = label.text();
+                            Element a = block.select("a").first();
+                            if (a != null) {
+                                String href = a.attr("href");
+                                String name = a.text();
+                                if (labelText.contains("Автор")) {
+                                    bookPOJO.setAutor(name);
+                                    if (href != null && !href.isEmpty()) {
+                                        bookPOJO.setUrlAutor(Url.SERVER_OTRUB + href);
+                                    }
+                                } else if (labelText.contains("Читает")) {
+                                    bookPOJO.setArtist(name);
+                                    if (href != null && !href.isEmpty()) {
+                                        bookPOJO.setUrlArtist(Url.SERVER_OTRUB + href);
+                                    }
+                                } else if (labelText.contains("Цикл")) {
+                                    bookPOJO.setSeries(name);
+                                    if (href != null && !href.isEmpty()) {
+                                        bookPOJO.setUrlSeries(Url.SERVER_OTRUB + href + "?p=");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Elements desc = book.select("._b1f6b9");
+                if (desc != null && desc.size() > 0) {
+                    bookPOJO.setDesc(desc.first().text());
+                }
+
+                if (bookPOJO.isNull()) {
+                    continue;
+                }
+                result.add(bookPOJO);
+            }
+        }
+        if (result.isEmpty()) {
+            throw new NullPointerException();
+        }
+        return result;
+    }
+
     private void setSiries(String url) throws IOException {
         if (genreName == null || genreSrc == null || authorName == null || authorUrl == null) {
             Document doc = Jsoup.connect(url)
@@ -1665,6 +1807,120 @@ public class BooksModel implements com.fanok.audiobooks.interface_pacatge.books.
         }
 
 
+        return result;
+    }
+
+    private ArrayList<BookPOJO> loadBooksListPoleknig(String url, int page) throws IOException {
+        ArrayList<BookPOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        Element listParent = doc.selectFirst("div#content");
+        if (listParent == null) {
+            listParent = doc;
+        }
+
+        Elements books = listParent.select("div.book-item");
+        if (books.isEmpty()) {
+            if (page > 1) throw new NullPointerException();
+            return result;
+        }
+
+        for (Element book : books) {
+            BookPOJO bookPOJO = new BookPOJO();
+
+            Element img = book.selectFirst("img.cover");
+            if (img != null) {
+                String src = img.attr("data-original");
+                if (src != null && !src.isEmpty()) {
+                    bookPOJO.setPhoto(src);
+                }
+            }
+
+            Element titleEl = book.selectFirst("a.book-title");
+            if (titleEl != null) {
+                String href = titleEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    bookPOJO.setUrl(href);
+                }
+                String name = titleEl.text();
+                if (name != null && !name.isEmpty()) {
+                    bookPOJO.setName(name);
+                }
+            }
+
+            Element authorEl = book.selectFirst(".book-author a");
+            if (authorEl != null) {
+                String href = authorEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    bookPOJO.setUrlAutor(href);
+                }
+                String name = authorEl.text();
+                if (name != null && !name.isEmpty()) {
+                    bookPOJO.setAutor(name);
+                }
+            }
+
+            Element readerEl = book.selectFirst(".book-reader a");
+            if (readerEl != null) {
+                String href = readerEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    bookPOJO.setUrlArtist(href);
+                }
+                String name = readerEl.text();
+                if (name != null && !name.isEmpty()) {
+                    bookPOJO.setArtist(name);
+                }
+            }
+
+            Element genreEl = book.selectFirst(".book-genres a");
+            if (genreEl != null) {
+                String href = genreEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    bookPOJO.setUrlGenre(href);
+                }
+                String name = genreEl.text();
+                if (name != null && !name.isEmpty()) {
+                    bookPOJO.setGenre(name);
+                }
+            }
+
+            Element seriesEl = book.selectFirst(".book-series a");
+            if (seriesEl != null) {
+                String href = seriesEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    bookPOJO.setUrlSeries(href);
+                }
+                String name = seriesEl.text();
+                if (name != null && !name.isEmpty()) {
+                    bookPOJO.setSeries(name);
+                }
+            }
+
+            Element durationEl = book.selectFirst(".book-duration");
+            if (durationEl != null) {
+                String time = durationEl.text();
+                if (time != null && !time.isEmpty()) {
+                    bookPOJO.setTime(time);
+                }
+            }
+
+            if (bookPOJO.isNull()) {
+                continue;
+            }
+            result.add(bookPOJO);
+        }
+
+        if (result.isEmpty()) {
+            throw new NullPointerException();
+        }
         return result;
     }
 

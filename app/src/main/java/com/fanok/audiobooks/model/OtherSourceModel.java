@@ -86,6 +86,20 @@ public class OtherSourceModel implements
                     }
                 }
 
+                if (!bookPOJO.getUrl().contains(Url.SERVER_OTRUB)) {
+                    OtherArtistPOJO artistPOJO = getOtrub(bookPOJO);
+                    if (artistPOJO != null) {
+                        articlesModels.add(artistPOJO);
+                    }
+                }
+
+                if (!bookPOJO.getUrl().contains(Url.SERVER_POLEKNIG)) {
+                    OtherArtistPOJO artistPOJO = getPoleknig(bookPOJO);
+                    if (artistPOJO != null) {
+                        articlesModels.add(artistPOJO);
+                    }
+                }
+
                 observableEmitter.onNext(articlesModels);
             } catch (Exception e) {
                 observableEmitter.onError(e);
@@ -917,6 +931,197 @@ public class OtherSourceModel implements
                     return otherArtistPOJO;
                 }
 
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private OtherArtistPOJO getOtrub(BookPOJO bookPOJO) throws IOException {
+        Connection connection = Jsoup.connect(Url.SERVER_OTRUB + "/search?q=" + bookPOJO.getName()
+                        + " " + bookPOJO.getAutor() + " " + bookPOJO.getArtist())
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        if(App.useProxy) {
+            Proxy proxy = new Proxy(Type.SOCKS,
+                    new InetSocketAddress(PROXY_HOST, PROXY_PORT));
+            connection.proxy(proxy);
+        }
+
+        Document doc = connection.get();
+
+        Element bookList = doc.getElementById("books_updates_list");
+        if (bookList == null) {
+            bookList = doc.getElementById("books_list");
+        }
+        if (bookList != null) {
+            Elements books = bookList.select("._cb0a41 > ._dad4fa");
+            if (books.isEmpty()) return null;
+            for (Element book : books) {
+                String title = "";
+                String author = "";
+                String reader = "";
+                String url = "";
+
+                Elements titleLinks = book.select("._3dc935 a");
+                if (titleLinks != null && titleLinks.size() > 0) {
+                    String href = titleLinks.first().attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        url = Url.SERVER_OTRUB + href;
+                    }
+                    String name = titleLinks.first().text();
+                    if (name != null && !name.isEmpty()) {
+                        title = name;
+                    }
+                }
+
+                Elements infoBlocks = book.select("._5d10b1 ._eeab32");
+                if (infoBlocks != null) {
+                    for (Element block : infoBlocks) {
+                        Element label = block.select("._a6370b").first();
+                        if (label != null) {
+                            String labelText = label.text();
+                            Element a = block.select("a").first();
+                            if (a != null) {
+                                String name = a.text();
+                                if (labelText.contains("Автор")) {
+                                    author = name;
+                                } else if (labelText.contains("Читает")) {
+                                    reader = name;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                String[] name = author.split(" ");
+                boolean authorFlag = false;
+                if (author.length() == bookPOJO.getAutor().length()) {
+                    authorFlag = true;
+                    for (final String s : name) {
+                        if (!bookPOJO.getAutor().toLowerCase().contains(s.toLowerCase())) {
+                            authorFlag = false;
+                            break;
+                        }
+                    }
+                }
+
+                String[] artist = reader.split(" ");
+                boolean readerFlag = false;
+                if (reader.length() == bookPOJO.getArtist().length()) {
+                    readerFlag = true;
+                    for (final String s : artist) {
+                        if (!bookPOJO.getArtist().toLowerCase().contains(s.toLowerCase())) {
+                            readerFlag = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (!title.isEmpty() && !url.isEmpty() &&
+                        title.equalsIgnoreCase(bookPOJO.getName()) &&
+                        authorFlag && readerFlag) {
+
+                    OtherArtistPOJO otherArtistPOJO = new OtherArtistPOJO();
+                    otherArtistPOJO.setName("Отрубин");
+                    otherArtistPOJO.setUrl(url);
+                    return otherArtistPOJO;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private OtherArtistPOJO getPoleknig(BookPOJO bookPOJO) throws IOException {
+        Connection connection = Jsoup.connect(Url.SERVER_POLEKNIG + "/?q=" + bookPOJO.getName()
+                        + " " + bookPOJO.getAutor() + " " + bookPOJO.getArtist())
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        Element listParent = doc.selectFirst("div#content");
+        if (listParent == null) {
+            listParent = doc;
+        }
+
+        Elements books = listParent.select("div.book-item");
+        if (books.isEmpty()) return null;
+
+        for (Element book : books) {
+            String title = "";
+            String author = "";
+            String reader = "";
+            String url = "";
+
+            Element titleEl = book.selectFirst(".book-title a");
+            if (titleEl != null) {
+                String href = titleEl.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    url = Url.SERVER_POLEKNIG + href;
+                }
+                String name = titleEl.text();
+                if (name != null && !name.isEmpty()) {
+                    title = name;
+                }
+            }
+
+            Element authorEl = book.selectFirst(".book-author a");
+            if (authorEl != null) {
+                String name = authorEl.text();
+                if (name != null && !name.isEmpty()) {
+                    author = name;
+                }
+            }
+
+            Element readerEl = book.selectFirst(".book-reader a");
+            if (readerEl != null) {
+                String name = readerEl.text();
+                if (name != null && !name.isEmpty()) {
+                    reader = name;
+                }
+            }
+
+            String[] autorName = author.split(" ");
+            boolean authorFlag = false;
+            if (author.length() == bookPOJO.getAutor().length()) {
+                authorFlag = true;
+                for (final String s : autorName) {
+                    if (!bookPOJO.getAutor().toLowerCase().contains(s.toLowerCase())) {
+                        authorFlag = false;
+                        break;
+                    }
+                }
+            }
+
+            String[] artistName = reader.split(" ");
+            boolean readerFlag = false;
+            if (reader.length() == bookPOJO.getArtist().length()) {
+                readerFlag = true;
+                for (final String s : artistName) {
+                    if (!bookPOJO.getArtist().toLowerCase().contains(s.toLowerCase())) {
+                        readerFlag = false;
+                        break;
+                    }
+                }
+            }
+
+            if (!title.isEmpty() && !url.isEmpty() &&
+                    title.equalsIgnoreCase(bookPOJO.getName()) &&
+                    authorFlag && readerFlag) {
+
+                OtherArtistPOJO otherArtistPOJO = new OtherArtistPOJO();
+                otherArtistPOJO.setName("Полекниг");
+                otherArtistPOJO.setUrl(url);
+                return otherArtistPOJO;
             }
         }
         return null;

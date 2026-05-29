@@ -72,6 +72,16 @@
             android:key="search_bookoof"
             android:title="@string/bookoof" />
 
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="search_otrub"
+            android:title="@string/otrub" />
+
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="search_poleknig"
+            android:title="@string/poleknig" />
+
     </PreferenceScreen>
 
 

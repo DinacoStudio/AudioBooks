@@ -91,6 +91,10 @@ public class GenreModel implements com.fanok.audiobooks.interface_pacatge.books.
                         articlesModels = loadBooksListKnigoblud();
                     }else if(url.contains(Url.INDEX_BOOKOOF)) {
                         articlesModels = loadBooksListBookoof(url, page);
+                    } else if (url.contains(Url.SERVER_OTRUB)) {
+                        articlesModels = loadBooksListOtrub(url, page);
+                    } else if (url.contains(Url.SERVER_POLEKNIG)) {
+                        articlesModels = loadBooksListPoleknig(url, page);
                     }else {
                         articlesModels = new ArrayList<>();
                     }
@@ -464,4 +468,82 @@ public class GenreModel implements com.fanok.audiobooks.interface_pacatge.books.
         return result;
     }
 
+    private ArrayList<GenrePOJO> loadBooksListOtrub(String url, int page) throws IOException {
+        ArrayList<GenrePOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        if(App.useProxy) {
+            Proxy proxy = new Proxy(Type.SOCKS,
+                    new InetSocketAddress(PROXY_HOST, PROXY_PORT));
+            connection.proxy(proxy);
+        }
+
+        Document doc = connection.get();
+
+        Elements genreItems = doc.select("a._b8c4a1");
+        if (genreItems != null && genreItems.size() > 0) {
+            for (Element item : genreItems) {
+                GenrePOJO genrePOJO = new GenrePOJO();
+                String href = item.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    genrePOJO.setUrl(Url.SERVER_OTRUB + href + "?p=");
+                }
+                Element nameEl = item.select("._28f7ab").first();
+                if (nameEl != null) {
+                    String name = nameEl.text();
+                    if (name != null && !name.isEmpty()) {
+                        genrePOJO.setName(name);
+                    }
+                }
+                Element countEl = item.select("._fb36fb").first();
+                if (countEl != null) {
+                    genrePOJO.setDescription(countEl.text());
+                }
+                if (!genrePOJO.isNull()) {
+                    result.add(genrePOJO);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private ArrayList<GenrePOJO> loadBooksListPoleknig(String url, int page) throws IOException {
+        ArrayList<GenrePOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        Elements genreItems = doc.select("div.genre > a.heading");
+        if (genreItems != null && genreItems.size() > 0) {
+            for (Element item : genreItems) {
+                GenrePOJO genrePOJO = new GenrePOJO();
+                String href = item.attr("href");
+                if (href != null && !href.isEmpty()) {
+                    genrePOJO.setUrl(href + "?p=");
+                }
+                String name = item.text();
+                if (name != null && !name.isEmpty()) {
+                    genrePOJO.setName(name);
+                }
+                if (!genrePOJO.isNull()) {
+                    result.add(genrePOJO);
+                }
+            }
+        }
+
+        return result;
+    }
 }

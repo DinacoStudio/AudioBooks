@@ -10,6 +10,7 @@ import static com.fanok.audiobooks.Consts.PROXY_PORT;
 import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
+import androidx.media3.common.util.UnstableApi;
 import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.Consts;
@@ -36,6 +37,9 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.Scriptable;
 
@@ -104,6 +108,10 @@ public class AudioModel implements
                     articlesModels = loadSeriesKnigoblud(url);
                 } else if (url.contains(Url.SERVER_BOOKOOF)) {
                     articlesModels = loadSeriesBookoof(url);
+                } else if (url.contains(Url.SERVER_OTRUB)) {
+                    articlesModels = loadSeriesListOtrub(url);
+                } else if (url.contains(Url.SERVER_POLEKNIG)) {
+                    articlesModels = loadSeriesListPoleknig(url);
                 }else {
                     articlesModels = new ArrayList<>();
                 }
@@ -172,6 +180,56 @@ public class AudioModel implements
             }
         }
 
+        return result;
+    }
+
+    @UnstableApi
+    private ArrayList<AudioPOJO> loadSeriesListOtrub(String url) throws IOException {
+        ArrayList<AudioPOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        Elements scripts = doc.select("script");
+        for (Element script : scripts) {
+            String data = script.html();
+            if (data.contains("Playerjs") && data.contains("\"file\"")) {
+                int fileStart = data.indexOf("\"file\"");
+                int start = data.indexOf('[', fileStart);
+                int end = data.lastIndexOf(']');
+                if (start < 0 || end < 0 || end <= start) continue;
+
+                String json = data.substring(start, end + 1);
+                try {
+                    JSONArray jsonArray = new JSONArray(json);
+                    for (int i = 0; i < jsonArray.length(); i++) {
+                        JSONObject track = jsonArray.getJSONObject(i);
+                        AudioPOJO audioPOJO = new AudioPOJO();
+
+                        String title = track.optString("title", "");
+                        audioPOJO.setName(title);
+
+                        String fileUrl = track.optString("file", "");
+                        audioPOJO.setUrl(fileUrl);
+
+                        result.add(audioPOJO);
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+                break;
+            }
+        }
+
+        if (result.isEmpty()) {
+            throw new NullPointerException();
+        }
         return result;
     }
 
@@ -709,6 +767,92 @@ public class AudioModel implements
             }
         }
 
+        return result;
+    }
+
+    private ArrayList<AudioPOJO> loadSeriesListPoleknig(String url) throws IOException {
+        ArrayList<AudioPOJO> result = new ArrayList<>();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .referrer("http://www.google.com")
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document doc = connection.get();
+
+        String playlistUrl = null;
+        Elements scripts = doc.select("script");
+        for (Element script : scripts) {
+            String data = script.html();
+                if (data.contains("Playerjs")) {
+                int fileKey = data.indexOf("\"file\"");
+                if (fileKey < 0) {
+                    fileKey = data.indexOf("'file'");
+                }
+                if (fileKey < 0) {
+                    fileKey = data.indexOf("file:");
+                }
+                if (fileKey >= 0) {
+                    boolean unquoted = data.charAt(fileKey) == 'f';
+                    int keyEnd = fileKey + (unquoted ? 5 : 6);
+                    int start = data.indexOf('"', keyEnd) + 1;
+                    if (start <= 0) {
+                        start = data.indexOf('\'', keyEnd) + 1;
+                    }
+                    if (start > 0) {
+                        int end = data.indexOf('"', start);
+                        if (end < 0) {
+                            end = data.indexOf('\'', start);
+                        }
+                        if (end > start) {
+                            playlistUrl = data.substring(start, end);
+                        }
+                    }
+                }
+                break;
+            }
+        }
+
+        if (playlistUrl == null || playlistUrl.isEmpty()) {
+            throw new NullPointerException();
+        }
+
+        if (!playlistUrl.startsWith("http")) {
+            playlistUrl = Url.SERVER_POLEKNIG + playlistUrl;
+        }
+
+        Connection playlistConn = Jsoup.connect(playlistUrl)
+                .userAgent(Consts.USER_AGENT)
+                .referrer(url)
+                .sslSocketFactory(Consts.socketFactory())
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        String jsonBody = playlistConn.execute().body();
+
+        try {
+            JSONArray jsonArray = new JSONArray(jsonBody);
+            for (int i = 0; i < jsonArray.length(); i++) {
+                JSONObject track = jsonArray.getJSONObject(i);
+                AudioPOJO audioPOJO = new AudioPOJO();
+
+                String title = track.optString("title", "");
+                audioPOJO.setName(title);
+
+                String fileUrl = track.optString("file", "");
+                audioPOJO.setUrl(fileUrl);
+
+                result.add(audioPOJO);
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+
+        if (result.isEmpty()) {
+            throw new NullPointerException();
+        }
         return result;
     }
 

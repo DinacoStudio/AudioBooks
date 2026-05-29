@@ -74,6 +74,10 @@ public class ClearSavedModel {
                                 item.setSource(mContext.getString(R.string.baza_knig));
                             } else if (ref.contains(Url.SERVER_KNIGOBLUD)) {
                                 item.setSource(mContext.getString(R.string.knigoblud));
+                            } else if (ref.contains(Url.SERVER_OTRUB)) {
+                                item.setSource(mContext.getString(R.string.otrub));
+                            } else if (ref.contains(Url.SERVER_POLEKNIG)) {
+                                item.setSource(mContext.getString(R.string.poleknig));
                             } else {
                                 item.setSource("");
                             }
@@ -150,6 +154,10 @@ public class ClearSavedModel {
                 item.setSource(mContext.getString(R.string.baza_knig));
             } else if (ref.contains(Url.SERVER_KNIGOBLUD)) {
                 item.setSource(mContext.getString(R.string.knigoblud));
+            } else if (ref.contains(Url.SERVER_OTRUB)) {
+                item.setSource(mContext.getString(R.string.otrub));
+            } else if (ref.contains(Url.SERVER_POLEKNIG)) {
+                item.setSource(mContext.getString(R.string.poleknig));
             } else {
                 item.setSource("");
             }

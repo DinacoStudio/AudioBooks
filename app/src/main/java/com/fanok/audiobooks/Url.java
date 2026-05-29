@@ -67,4 +67,16 @@ public class Url {
     public static final String SERVER_BOOKOOF = "https://bookoof.net";
     public static final String INDEX_BOOKOOF = SERVER_BOOKOOF + "/page/";
 
+
+    public static final String SERVER_OTRUB = "https://otrub.in";
+    public static final String INDEX_OTRUB = SERVER_OTRUB + "/?p=";
+    public static final String SECTIONS_OTRUB = SERVER_OTRUB + "/genres.html";
+
+
+    public static final String SERVER_POLEKNIG = "https://poleknig.com";
+    public static final String INDEX_POLEKNIG = SERVER_POLEKNIG + "/?p=";
+    public static final String SECTIONS_POLEKNIG = SERVER_POLEKNIG + "/genres";
+    public static final String NEW_BOOK_POLEKNIG = SERVER_POLEKNIG + "/books/novelties?p=";
+    public static final String BEST_POLEKNIG = SERVER_POLEKNIG + "/books/popular?p=";
+
 }

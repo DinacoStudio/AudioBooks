@@ -525,6 +525,10 @@ public class BookPOJO {
                         articlesModels = getBookByUrlKnigoblud(url);
                     } else if (url.contains(Url.SERVER_BOOKOOF)) {
                         articlesModels = getBookByUrlBookoof(url);
+                    } else if (url.contains(Url.SERVER_OTRUB)) {
+                        articlesModels = getBookByUrlOtrub(url);
+                    } else if (url.contains(Url.SERVER_POLEKNIG)) {
+                        articlesModels = getBookByUrlPoleknig(url);
                     }else {
                         articlesModels = new BookPOJO();
                     }
@@ -903,6 +907,70 @@ public class BookPOJO {
         return bookPOJO;
     }
 
+    @UnstableApi
+    public static BookPOJO getBookByUrlOtrub(String url) throws IOException {
+        BookPOJO bookPOJO = new BookPOJO();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .sslSocketFactory(Consts.socketFactory())
+                .referrer("https://google.com/")
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document document = connection.get();
+
+        bookPOJO.setUrl(url);
+
+        Elements titleElement = document.select("h1 span[itemprop=name]");
+        if (titleElement != null && titleElement.size() > 0) {
+            bookPOJO.setName(titleElement.first().text().trim());
+        }
+
+        Elements img = document.select("._5e0b77 img");
+        if (img != null && img.size() > 0) {
+            bookPOJO.setPhoto(img.first().attr("src"));
+        }
+
+        Elements infoBlocks = document.select("._72ce76 ._5bef20");
+        if (infoBlocks != null) {
+            for (Element block : infoBlocks) {
+                String text = block.text();
+                Element a = block.select("a").first();
+                if (text.contains("Жанр") && a != null) {
+                    bookPOJO.setGenre(a.text());
+                    String href = a.attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        bookPOJO.setUrlGenre(Url.SERVER_OTRUB + href + "?p=");
+                    }
+                } else if (text.contains("Автор") && a != null) {
+                    bookPOJO.setAutor(a.text());
+                    String href = a.attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        bookPOJO.setUrlAutor(Url.SERVER_OTRUB + href);
+                    }
+                } else if (text.contains("Читает") && a != null) {
+                    bookPOJO.setArtist(a.text());
+                    String href = a.attr("href");
+                    if (href != null && !href.isEmpty()) {
+                        bookPOJO.setUrlArtist(Url.SERVER_OTRUB + href);
+                    }
+                } else if (text.contains("Длительность")) {
+                    String time = text.replace("Длительность:", "").trim();
+                    if (!time.isEmpty()) {
+                        bookPOJO.setTime(time);
+                    }
+                }
+            }
+        }
+
+        Elements desc = document.select("._034fb7[itemprop=description]");
+        if (desc != null && desc.size() > 0) {
+            bookPOJO.setDesc(desc.first().text());
+        }
+
+        return bookPOJO;
+    }
 
     public String getAutor() {
         return autor;
@@ -1071,6 +1139,83 @@ public class BookPOJO {
 
 
         return descriptionPOJO;
+    }
+
+    @UnstableApi
+    public static BookPOJO getBookByUrlPoleknig(String url) throws IOException {
+        BookPOJO bookPOJO = new BookPOJO();
+
+        Connection connection = Jsoup.connect(url)
+                .userAgent(Consts.USER_AGENT)
+                .sslSocketFactory(Consts.socketFactory())
+                .referrer("https://google.com/")
+                .maxBodySize(0)
+                .ignoreHttpErrors(true);
+
+        Document document = connection.get();
+
+        bookPOJO.setUrl(url);
+
+        Elements titleElement = document.select("h1[itemprop=name]");
+        if (titleElement != null && titleElement.size() > 0) {
+            bookPOJO.setName(titleElement.first().text().trim());
+        }
+
+        Elements img = document.select("img[src^=\"https://poleknig.com/covers/\"]");
+        if (img != null && img.size() > 0) {
+            bookPOJO.setPhoto(img.first().attr("src"));
+        }
+
+        Elements authorEl = document.select("h2.book-author > a");
+        if (authorEl != null && authorEl.size() > 0) {
+            bookPOJO.setAutor(authorEl.first().text());
+            String href = authorEl.first().attr("href");
+            if (href != null && !href.isEmpty()) {
+                bookPOJO.setUrlAutor(Url.SERVER_POLEKNIG + href);
+            }
+        }
+
+        Elements genreBlocks = document.select("div.book-genres > div > a");
+        if (genreBlocks != null && genreBlocks.size() > 0) {
+            bookPOJO.setGenre(genreBlocks.first().text());
+            String href = genreBlocks.first().attr("href");
+            if (href != null && !href.isEmpty()) {
+                bookPOJO.setUrlGenre(Url.SERVER_POLEKNIG + href);
+            }
+        }
+
+        Elements readerEl = document.select("div.book-reader > div > a");
+        if (readerEl != null && readerEl.size() > 0) {
+            bookPOJO.setArtist(readerEl.first().text());
+            String href = readerEl.first().attr("href");
+            if (href != null && !href.isEmpty()) {
+                bookPOJO.setUrlArtist(Url.SERVER_POLEKNIG + href);
+            }
+        }
+
+        Elements seriesEl = document.select("div.book-series > div > a");
+        if (seriesEl != null && seriesEl.size() > 0) {
+            bookPOJO.setSeries(seriesEl.first().text());
+            String href = seriesEl.first().attr("href");
+            if (href != null && !href.isEmpty()) {
+                bookPOJO.setUrlSeries(Url.SERVER_POLEKNIG + href);
+            }
+        }
+
+        Elements durationEl = document.select("div.book-duration > div");
+        if (durationEl != null && durationEl.size() > 0) {
+            bookPOJO.setTime(durationEl.first().text());
+        }
+
+        Elements desc = document.select("div#description[itemprop=description]");
+        if (desc != null && desc.size() > 0) {
+            bookPOJO.setDesc(desc.first().text());
+        }
+
+        if (!bookPOJO.isNull()) {
+            return bookPOJO;
+        }
+        throw new NullPointerException();
     }
 
     @NonNull
